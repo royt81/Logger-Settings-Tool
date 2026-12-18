@@ -124,6 +124,8 @@
     background:var(--card); box-shadow:var(--shadow);
   }
   .col-headers.cols-4, .row.cols-4{grid-template-columns:26px 1.3fr 1fr .8fr .8fr 96px;}
+  /* Text Library: the text itself needs the room, not the title */
+  .col-headers.cols-4.cols-text, .row.cols-4.cols-text{grid-template-columns:26px .9fr 2fr .7fr .7fr 96px;}
   .row input{min-width:0;}
   .row.dragging{opacity:.45; border-style:dashed;}
   .row textarea{min-height:36px;}
@@ -246,6 +248,10 @@
     { key:"copyPasteMenu",   label:"Copy/Paste Menu",  icon:"clipboard", type:"text",
       col1:"Label shown", col2:"Text copied (multi-line OK)",
       desc:"Quick copy snippets. Clicking an entry in the popup copies the text to the clipboard." },
+    { key:"textLibrary",     label:"Text Library",     icon:"clipboard", type:"text",
+      col1:"Title", col2:"Text copied (multi-line OK)", col3:"Library", col4:"Folder (optional)",
+      ph3:"Library…", ph4:"Folder…",
+      desc:"Longer texts and emails for the Logger's Notes panel, grouped into libraries (and optionally folders inside a library). Every colleague gets these with Update Info; their own texts are kept. A text without a library goes to \"General\". A folder without a library is ignored." },
     { key:"customTools",     label:"Custom Tools",     icon:"link", type:"link",
       col1:"URL", col2:"Tool name",
       desc:"Custom tools shown in the Logger's Tools sidebar, below the built-in ABC / MP Calculator / IBAN Validator / Compare text / Update Info. Imported by the Logger via Update Info's \"customTools\" key." }
@@ -491,7 +497,7 @@
         headers.push(el("div", { text: cat.col4 }));
       }
       headers.push(el("div", { text:"", style:"text-align:right" }));
-      listWrap.appendChild(el("div", { class:"col-headers" + (cat.col3 ? " cols-4" : "") }, headers));
+      listWrap.appendChild(el("div", { class:"col-headers" + (cat.col3 ? " cols-4" : "") + (cat.col3 && cat.type === "text" ? " cols-text" : "") }, headers));
 
       var container = el("div", { class:"rows" });
       container.addEventListener("dragover", function(e){
@@ -541,7 +547,7 @@
     }
 
     function makeRow(c, item, container){
-      var rowEl = el("div", { class:"row" + (c.col3 ? " cols-4" : "") });
+      var rowEl = el("div", { class:"row" + (c.col3 ? " cols-4" : "") + (c.col3 && c.type === "text" ? " cols-text" : "") });
       rowEl._item = item;
 
       var handle = el("div", { class:"drag-handle", title:"Drag to reorder", text:"⠰" });
@@ -578,7 +584,7 @@
 
       var field3 = null, field4 = null;
       if (c.col3) {
-        field3 = el("input", { type:"text", placeholder:"Category…", list: dlCatId, title: c.col3 });
+        field3 = el("input", { type:"text", placeholder: c.ph3 || "Category…", list: dlCatId, title: c.col3 });
         field3.value = item[2] || "";
         field3.addEventListener("focus", refreshCatDatalist);
         field3.addEventListener("input", function(){
@@ -587,7 +593,7 @@
           persist();
         });
 
-        field4 = el("input", { type:"text", placeholder:"Sub-category…", list: dlSubId, title: c.col4 });
+        field4 = el("input", { type:"text", placeholder: c.ph4 || "Sub-category…", list: dlSubId, title: c.col4 });
         field4.value = item[3] || "";
         field4.addEventListener("focus", function(){ refreshSubDatalist(field3.value); });
         field4.addEventListener("input", function(){ item[3] = field4.value; persist(); });
@@ -727,6 +733,7 @@
           if (c.type === "link" && a) a = applyLinkFormat(a);
           if (!c.col3) return [a, b];
           // Extension format: [url, label] | [url, label, category] | [url, label, category, subcategory]
+          // Text Library uses the same shape: [title, text] | [title, text, library] | [title, text, library, folder]
           var g = (row[2] || "").trim();
           var s = (row[3] || "").trim();
           if (!g) return [a, b];          // sub-category without a category is dropped
